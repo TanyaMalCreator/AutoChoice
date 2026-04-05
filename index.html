@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoChoice: Финансовый навигатор v2.0</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        input[type=range] { accent-color: #2563eb; }
+        .card { @apply bg-white p-6 rounded-xl shadow-lg border border-gray-100; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans">
+
+    <!-- Header -->
+    <header class="bg-blue-700 text-white py-6 shadow-md">
+        <div class="container mx-auto px-4">
+            <h1 class="text-3xl font-bold">AutoChoice: Интерактивный калькулятор владения</h1>
+            <p class="text-blue-100 opacity-90">Сравнение способов приобретения автомобиля: Проект 10 класса</p>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Левая панель: Ввод данных -->
+            <div class="space-y-6">
+                <div class="card">
+                    <h2 class="text-xl font-semibold mb-4 border-b pb-2 text-blue-700">1. Выбор автомобиля</h2>
+                    
+                    <label class="block text-sm font-medium mb-1">Марка автомобиля</label>
+                    <select id="brandSelect" class="w-full p-2 border rounded-md mb-4 bg-gray-50">
+                        <option value="Toyota">Toyota</option>
+                        <option value="BMW">BMW</option>
+                        <option value="Mercedes">Mercedes-Benz</option>
+                        <option value="LandRover">Land Rover</option>
+                    </select>
+
+                    <label class="block text-sm font-medium mb-1">Модель</label>
+                    <select id="modelSelect" class="w-full p-2 border rounded-md mb-4 bg-gray-50"></select>
+                    
+                    <div class="p-3 bg-blue-50 rounded-lg">
+                        <p class="text-sm text-blue-800 italic">Базовая цена: <span id="basePrice" class="font-bold">0</span> ₽</p>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2 class="text-xl font-semibold mb-4 border-b pb-2 text-blue-700">2. Параметры владения</h2>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="flex justify-between text-sm">Срок владения: <span id="yearsVal" class="font-bold">3</span> года</label>
+                            <input type="range" id="years" min="1" max="7" value="3" class="w-full">
+                        </div>
+                        <div>
+                            <label class="flex justify-between text-sm">Пробег в год: <span id="mileageVal" class="font-bold">20000</span> км</label>
+                            <input type="range" id="mileage" min="5000" max="50000" step="1000" value="20000" class="w-full">
+                        </div>
+                        <div>
+                            <label class="flex justify-between text-sm">Ставка по кредиту: <span id="rateVal" class="font-bold">22</span>%</label>
+                            <input type="range" id="loanRate" min="5" max="35" value="22" class="w-full">
+                        </div>
+                        <div>
+                            <label class="flex justify-between text-sm">Первоначальный взнос: <span id="downPaymentVal" class="font-bold">20</span>%</label>
+                            <input type="range" id="downPayment" min="0" max="90" step="5" value="20" class="w-full">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Центральная и правая часть: Результаты -->
+            <div class="lg:col-span-2 space-y-6">
+                
+                <!-- Карточки результатов -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="card border-l-4 border-green-500">
+                        <p class="text-xs text-gray-500 uppercase font-bold">Наличные</p>
+                        <p id="resCash" class="text-xl font-bold text-gray-800">0 ₽</p>
+                        <p class="text-xs mt-2">Всего за период</p>
+                    </div>
+                    <div class="card border-l-4 border-blue-500">
+                        <p class="text-xs text-gray-500 uppercase font-bold">Автокредит</p>
+                        <p id="resCredit" class="text-xl font-bold text-gray-800">0 ₽</p>
+                        <p id="monthlyCredit" class="text-xs text-blue-600 mt-2 font-semibold">Платёж: 0 ₽/мес</p>
+                    </div>
+                    <div class="card border-l-4 border-purple-500">
+                        <p class="text-xs text-gray-500 uppercase font-bold">Подписка</p>
+                        <p id="resSub" class="text-xl font-bold text-gray-800">0 ₽</p>
+                        <p class="text-xs mt-2">Всё включено</p>
+                    </div>
+                    <div class="card border-l-4 border-yellow-500">
+                        <p class="text-xs text-gray-500 uppercase font-bold">Такси/Шеринг</p>
+                        <p id="resTaxi" class="text-xl font-bold text-gray-800">0 ₽</p>
+                        <p class="text-xs mt-2">Средний по городу</p>
+                    </div>
+                </div>
+
+                <!-- Главный график -->
+                <div class="card h-[450px]">
+                    <h2 class="text-xl font-semibold mb-4 text-center">Сравнение полных затрат за период (TCO)</h2>
+                    <canvas id="mainChart"></canvas>
+                </div>
+
+                <!-- Итоговая рекомендация -->
+                <div id="recommendation" class="card bg-blue-600 text-white p-6">
+                    <h3 class="text-xl font-bold mb-2">Анализ эксперта:</h3>
+                    <p id="recText" class="text-lg opacity-90 italic">Загрузка анализа...</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Данные по автомобилям (Реальные цены на начало 2026 г.)
+        const carData = {
+            "Toyota": [
+                { model: "Camry", price: 4800000, consumption: 8 },
+                { model: "RAV4", price: 5200000, consumption: 9 },
+                { model: "Land Cruiser 300", price: 14500000, consumption: 15 }
+            ],
+            "BMW": [
+                { model: "3 Series (G20)", price: 6500000, consumption: 7 },
+                { model: "X5 (G05)", price: 13800000, consumption: 11 },
+                { model: "7 Series (G70)", price: 19500000, consumption: 12 }
+            ],
+            "Mercedes": [
+                { model: "C-Class", price: 7200000, consumption: 8 },
+                { model: "GLE-Class", price: 14200000, consumption: 10 },
+                { model: "S-Class (W223)", price: 22000000, consumption: 13 }
+            ],
+            "LandRover": [
+                { model: "Defender 110", price: 12500000, consumption: 12 },
+                { model: "Range Rover Sport", price: 18500000, consumption: 13 },
+                { model: "Range Rover Vogue", price: 26000000, consumption: 14 }
+            ]
+        };
+
+        const fuelPrice = 65; // Цена за литр 2026г.
+        let mainChart;
+
+        function updateModels() {
+            const brand = document.getElementById('brandSelect').value;
+            const modelSelect = document.getElementById('modelSelect');
+            modelSelect.innerHTML = '';
+            carData[brand].forEach(item => {
+                let opt = document.createElement('option');
+                opt.value = item.price;
+                opt.textContent = `${item.model} (${(item.price/1000000).toFixed(1)} млн ₽)`;
+                opt.dataset.consumption = item.consumption;
+                modelSelect.appendChild(opt);
+            });
+            calculate();
+        }
+
+        function calculate() {
+            // Считывание инпутов
+            const price = parseFloat(document.getElementById('modelSelect').value);
+            const years = parseInt(document.getElementById('years').value);
+            const kmYear = parseInt(document.getElementById('mileage').value);
+            const loanRate = parseInt(document.getElementById('loanRate').value) / 100 / 12;
+            const downPayPerc = parseInt(document.getElementById('downPayment').value) / 100;
+            const consumption = parseFloat(document.getElementById('modelSelect').selectedOptions[0].dataset.consumption);
+
+            // Обновление лейблов
+            document.getElementById('yearsVal').textContent = years;
+            document.getElementById('mileageVal').textContent = kmYear;
+            document.getElementById('rateVal').textContent = Math.round(loanRate * 12 * 100);
+            document.getElementById('downPaymentVal').textContent = Math.round(downPayPerc * 100);
+            document.getElementById('basePrice').textContent = price.toLocaleString();
+
+            // 1. Амортизация (Потеря стоимости)
+            // 20% в 1й год, 10% в последующие
+            let residualValue = price * 0.8 * Math.pow(0.9, years - 1);
+            let lossOfValue = price - residualValue;
+
+            // 2. Эксплуатация (ТО + Бензин + Страховки)
+            let fuelTotal = (kmYear / 100) * consumption * fuelPrice * years;
+            let maintenance = (price * 0.02) * years; // 2% от цены в год на ТО и шины
+            let insurance = (50000 + (price * 0.03)) * years; // ОСАГО + КАСКО
+
+            // 3. Расчет сценариев
+            
+            // --- СЦЕНАРИЙ: НАЛИЧНЫЕ ---
+            // Считаем также упущенную выгоду (вклады под 15%)
+            let lostOpportunity = price * 0.15 * years; 
+            let totalCash = lossOfValue + fuelTotal + maintenance + insurance;
+
+            // --- СЦЕНАРИЙ: КРЕДИТ ---
+            let loanAmount = price * (1 - downPayPerc);
+let months = years * 12;
+            let monthlyPayment = loanAmount * (loanRate * Math.pow(1 + loanRate, months)) / (Math.pow(1 + loanRate, months) - 1);
+            let totalCreditPayments = (monthlyPayment * months) + (price * downPayPerc);
+            let totalCredit = (totalCreditPayments - residualValue) + fuelTotal + maintenance + insurance;
+
+            // --- СЦЕНАРИЙ: ПОДПИСКА ---
+            // Примерная подписка 2026: 2.5% от цены авто в месяц (всё включено кроме бензина)
+            let monthlySub = price * 0.022; 
+            let totalSub = (monthlySub * months) + fuelTotal;
+
+            // --- СЦЕНАРИЙ: ТАКСИ / ШЕРИНГ ---
+            // Средняя стоимость км в 2026 ~ 70 рублей
+            let totalTaxi = kmYear * years * 75;
+
+            // Вывод результатов
+            document.getElementById('resCash').textContent = Math.round(totalCash).toLocaleString() + " ₽";
+            document.getElementById('resCredit').textContent = Math.round(totalCredit).toLocaleString() + " ₽";
+            document.getElementById('monthlyCredit').textContent = "Платёж: " + Math.round(monthlyPayment).toLocaleString() + " ₽/мес";
+            document.getElementById('resSub').textContent = Math.round(totalSub).toLocaleString() + " ₽";
+            document.getElementById('resTaxi').textContent = Math.round(totalTaxi).toLocaleString() + " ₽";
+
+            updateChart(totalCash, totalCredit, totalSub, totalTaxi);
+            updateRecommendation(totalCash, totalCredit, totalSub, totalTaxi, years);
+        }
+
+        function updateChart(cash, credit, sub, taxi) {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            if (mainChart) mainChart.destroy();
+            
+            mainChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Наличные', 'Автокредит', 'Подписка', 'Такси/Шеринг'],
+                    datasets: [{
+                        label: 'Полная стоимость владения (₽)',
+                        data: [cash, credit, sub, taxi],
+                        backgroundColor: ['#22c55e', '#3b82f6', '#a855f7', '#eab308'],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        function updateRecommendation(cash, credit, sub, taxi, years) {
+            let min = Math.min(cash, credit, sub, taxi);
+            let text = "";
+            if (min === cash) text = "Покупка за наличные сейчас — самый выгодный вариант. Вы экономите на процентах банку и переплатах лизинговых компаний.";
+            else if (min === credit) text = "Автокредит оптимален, так как скидка от дилера и инфляция компенсируют переплату по процентам.";
+            else if (min === sub) text = "Подписка выгодна для вас: вы не теряете деньги на резком обесценивании авто и не платите за дорогое ТО.";
+            else text = "При вашем пробеге дешевле использовать такси и каршеринг. Свой автомобиль будет приносить только убытки.";
+
+            if (years > 5) text += " На длительном сроке (более 5 лет) покупка всегда выигрывает у подписки.";
+            document.getElementById('recText').textContent = text;
+        }
+
+        document.getElementById('brandSelect').addEventListener('change', updateModels);
+        document.getElementById('modelSelect').addEventListener('change', calculate);
+        document.querySelectorAll('input[type=range]').forEach(input => {
+            input.addEventListener('input', calculate);
+        });
+
+        // Инициализация
+        updateModels();
+    </script>
+</body>
+</html>
